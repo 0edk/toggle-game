@@ -2,22 +2,32 @@ from typing import Optional
 
 from grid import Grid, Pos, edge_nbhd, sample_state
 
+def group_and_nbhd[T](
+    colours: Grid[T], start: Pos
+) -> tuple[T, set[Pos], set[Pos]]:
+    dims: Pos = colours.dims()
+    colour: T = colours[start]
+    used: set[Pos] = set()
+    to_use: set[Pos] = {start}
+    nbhd: set[Pos] = set()
+    while to_use:
+        focus = to_use.pop()
+        used.add(focus)
+        for nb in edge_nbhd(dims, focus):
+            if colours[nb] == colour:
+                if nb not in used:
+                    to_use.add(nb)
+            else:
+                nbhd.add(nb)
+    return (colour, used, nbhd)
+
 def copy_group[T](
     source: Grid[T], target: Grid[Optional[T]], start: Pos
 ) -> None:
     if target[start] is None:
-        dims: Pos = source.dims()
-        assert target.dims() == dims
-        colour: T = source[start]
-        used: set[Pos] = set()
-        to_use: set[Pos] = {start}
-        while to_use:
-            focus = to_use.pop()
-            used.add(focus)
+        colour, group, _ = group_and_nbhd(source, start)
+        for focus in group:
             target[focus] = colour
-            for nb in edge_nbhd(dims, focus):
-                if nb not in used and source[nb] == colour:
-                    to_use.add(nb)
 
 def alive[T](colours: Grid[T], start: Pos) -> bool:
     return all([
@@ -39,8 +49,19 @@ def copy_live[T](colours: Grid[T]) -> Optional[Grid[Optional[T]]]:
                 any_alive = True
     return out if any_alive else None
 
-def fill_gaps[T](colours: Grid[T]) -> None:
-    pass
+def fill_gaps[T](colours: Grid[Optional[T]]) -> None:
+    dims: Pos = colours.dims()
+    for row in range(dims[0]):
+        for col in range(dims[1]):
+            if colours[(row, col)] is None:
+                _, group, nbhd = group_and_nbhd(colours, (row, col))
+                nb_colours = set(colours[p] for p in nbhd)
+                if len(nb_colours) == 1:
+                    colour = nb_colours.pop()
+                    for p in group:
+                        colours[p] = colour
+                else:
+                    raise NotImplementedError
 
 def group_sizes[T](colours: Grid[T]) -> dict[T, list[int]]:
     pass

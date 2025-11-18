@@ -1,10 +1,10 @@
 import random
 from typing import Optional, TypeAlias, TypeVar
 
-T = TypeVar('T')
 Pos: TypeAlias = tuple[int, int]
+T = TypeVar("T")
 
-class Grid[T]:
+class Grid:
     def __init__(self, values: list[list[T]]):
         self.values = values
 
@@ -40,6 +40,6 @@ def edge_nbhd(dims: Pos, start: Pos) -> set[Pos]:
         s.add((start[0], start[1] - 1))
     return s
 
-def sample_state(width: int) -> Grid[bool]:
+def sample_state(width: int) -> "Grid[int]":
     return Grid([[random.random() < 0.5 for _ in range(width)]
         for _ in range(width)])

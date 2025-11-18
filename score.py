@@ -1,10 +1,12 @@
-from typing import Optional
+from typing import Optional, TypeVar
 
 from grid import Grid, Pos, edge_nbhd, sample_state
 
-def group_and_nbhd[T](
-    colours: Grid[T], start: Pos
-) -> tuple[T, set[Pos], set[Pos]]:
+T = TypeVar("T")
+
+def group_and_nbhd(
+    colours: "Grid[T]", start: Pos
+) -> "tuple[T, set[Pos], set[Pos]]":
     dims: Pos = colours.dims()
     colour: T = colours[start]
     used: set[Pos] = set()
@@ -21,24 +23,24 @@ def group_and_nbhd[T](
                 nbhd.add(nb)
     return (colour, used, nbhd)
 
-def copy_group[T](
-    source: Grid[T], target: Grid[Optional[T]], start: Pos
+def copy_group(
+    source: "Grid[T]", target: "Grid[Optional[T]]", start: Pos
 ) -> None:
     if target[start] is None:
         colour, group, _ = group_and_nbhd(source, start)
         for focus in group:
             target[focus] = colour
 
-def alive[T](colours: Grid[T], start: Pos) -> bool:
+def alive(colours: "Grid[T]", start: Pos) -> bool:
     return all([
         colours[start] == colours[(start[0] + 1, start[1] + 1)],
         colours[(start[0] + 1, start[1])] == colours[(start[0], start[1] + 1)],
         colours[start] != colours[(start[0] + 1, start[1])],
     ])
 
-def copy_live[T](colours: Grid[T]) -> Optional[Grid[Optional[T]]]:
+def copy_live(colours: "Grid[T]") -> "Optional[Grid[Optional[T]]]":
     dims: Pos = colours.dims()
-    out: Grid[Optional[T]] = Grid.filled(dims, None)
+    out: "Grid[Optional[T]]" = Grid.filled(dims, None)
     any_alive: bool = False
     for row in range(dims[0] - 1):
         for col in range(dims[1] - 1):
@@ -49,7 +51,7 @@ def copy_live[T](colours: Grid[T]) -> Optional[Grid[Optional[T]]]:
                 any_alive = True
     return out if any_alive else None
 
-def fill_gaps[T](colours: Grid[Optional[T]]) -> None:
+def fill_gaps(colours: "Grid[Optional[T]]") -> None:
     dims: Pos = colours.dims()
     for row in range(dims[0]):
         for col in range(dims[1]):
@@ -63,7 +65,7 @@ def fill_gaps[T](colours: Grid[Optional[T]]) -> None:
                 else:
                     raise NotImplementedError
 
-def group_sizes[T](colours: Grid[T]) -> dict[T, list[int]]:
+def group_sizes(colours: "Grid[T]") -> dict[T, list[int]]:
     dims: Pos = colours.dims()
     to_group: set[Pos] = {(0, 0)}
     assignments: Grid[Optional[int]] = Grid.filled(dims, None)
@@ -81,7 +83,7 @@ def group_sizes[T](colours: Grid[T]) -> dict[T, list[int]]:
             to_group |= nbhd
     return sizes
 
-def winner[T](sizes: dict[T, list[int]]) -> T:
+def winner(sizes: dict[T, list[int]]) -> T:
     for player in sizes:
         sizes[player].sort(reverse=True)
     return max(sizes.items(), key=lambda pair: pair[1])[0]

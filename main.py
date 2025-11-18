@@ -1,46 +1,9 @@
 import heapq
-import random
+import itertools
 from typing import Optional, TypeAlias, TypeVar
+from grid import Grid, Pos
 
-T = TypeVar('T')
-Pos: TypeAlias = tuple[int, int]
 Trait: TypeAlias = tuple[bool, int]
-
-class Grid[T]:
-    def __init__(self, values: list[list[T]]):
-        self.values = values
-
-    def __getitem__(self, index: Pos) -> T:
-        return self.values[index[0]][index[1]]
-
-    def __setitem__(self, index: Pos, value: T):
-        self.values[index[0]][index[1]] = value
-
-    def __str__(self) -> str:
-        return "\n".join(" ".join(
-            str(int(x) if isinstance(x, bool) else x) for x in row
-        ) for row in self.values)
-
-    def dims(self) -> Pos:
-        return (len(self.values), len(self.values[0]))
-
-    @staticmethod
-    def filled(dims: Pos, default: T) -> "Grid[T]":
-        return Grid([
-            [default for _ in range(dims[1])] for _ in range(dims[0])
-        ])
-
-def edge_nbhd(dims: Pos, start: Pos) -> set[Pos]:
-    s: set[Pos] = set()
-    if start[0] + 1 < dims[0]:
-        s.add((start[0] + 1, start[1]))
-    if start[1] + 1 < dims[0]:
-        s.add((start[0], start[1] + 1))
-    if start[0] > 0:
-        s.add((start[0] - 1, start[1]))
-    if start[1] > 0:
-        s.add((start[0], start[1] - 1))
-    return s
 
 def corner_nbhd(dims: Pos, start: Pos) -> set[Pos]:
     s: set[Pos] = set()
@@ -107,19 +70,66 @@ def groups(colours: Grid[bool]) -> tuple[
             last_group += 1
     return assignments, nbhds, traits
 
-def capture(nbhds: dict[int, set[int]], traits: dict[int, Trait]):
-    for index, trait in sorted(traits.items(), key=lambda pair: pair[1][1]):
-        print("capture?", index, trait)
-        own_colour = trait[0]
-        if all(traits[n][0] != own_colour for n in nbhds[index]):
-            traits[index] = (not own_colour, trait[1])
+def capture(
+    nbhds: dict[int, set[int]], traits: dict[int, Trait], index: int
+) -> None:
+    own_colour = traits[index][0]
+    nbhd = nbhds[index]
+    merged_nodes = nbhd | {index}
+    traits[index] = (
+        not own_colour,
+        sum(traits[n][1] for n in merged_nodes),
+    )
+    new_nbhd: set[int] = set()
+    for n in merged_nodes:
+        new_nbhd |= nbhds[n]
+    new_nbhd -= merged_nodes
+    nbhds[index] = new_nbhd
+    for n in new_nbhd:
+        nbhds[n] -= merged_nodes
+        nbhds[n].add(index)
+    for n in nbhd:
+        del nbhds[n]
+        traits[n] = (traits[n][0], 0)
 
-def sample_state(width: int) -> Grid[bool]:
-    return Grid([[random.random() < 0.5 for _ in range(width)]
-        for _ in range(width)])
+def capturable(
+    nbhds: dict[int, set[int]], traits: dict[int, Trait], index: int
+) -> bool:
+    own_colour = traits[index][0]
+    return all(traits[n][0] != own_colour for n in nbhds[index])
+
+def resolve_captures(
+    nbhds: dict[int, set[int]], traits: dict[int, Trait]
+) -> bool:
+    if all(capturable(nbhds, traits, i) for i in nbhds):
+        return True
+    def weight(pair: tuple[int, Trait]) -> int:
+        return pair[1][1]
+    for size, layer in itertools.groupby(
+            sorted(traits.items(), key=weight), key=weight):
+        for index, trait in layer:
+            own_colour = trait[0]
+            if index in nbhds:
+                nbhd = nbhds[index]
+                if capturable(nbhds, traits, index):
+                    capture(nbhds, traits, index)
+    return False
+
+def rebuild(assignments: Grid[int], traits: dict[int, Trait]) -> Grid[bool]:
+    dims = assignments.dims()
+    new_board: Grid[bool] = Grid.filled(dims, False)
+    for row in range(dims[0]):
+        for col in range(dims[1]):
+            new_board[(row, col)] = traits[assignments[(row, col)]][0]
+    return new_board
 
 def demo(width: int) -> None:
     colours = sample_state(width)
+    print(colours)
     group, graph, own = groups(colours)
-    capture(graph, own)
-    print(colours, "", group, graph, own, sep="\n")
+    print(group, graph, own, sep="\n")
+    if resolve_captures(graph, own):
+        print("end of game")
+    else:
+        print("after captures:", rebuild(group, own), "", sep="\n")
+    print("", group, graph, own, sep="\n")

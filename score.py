@@ -64,10 +64,27 @@ def fill_gaps[T](colours: Grid[Optional[T]]) -> None:
                     raise NotImplementedError
 
 def group_sizes[T](colours: Grid[T]) -> dict[T, list[int]]:
-    pass
+    dims: Pos = colours.dims()
+    to_group: set[Pos] = {(0, 0)}
+    assignments: Grid[Optional[int]] = Grid.filled(dims, None)
+    sizes: dict[T, list[int]] = {}
+    while to_group:
+        focus = to_group.pop()
+        if assignments[focus] is None:
+            colour, group, nbhd = group_and_nbhd(colours, focus)
+            if colour not in sizes:
+                sizes[colour] = []
+            sizes[colour].append(len(group))
+            index_used = len(sizes[colour]) - 1
+            for p in group:
+                assignments[p] = index_used
+            to_group |= nbhd
+    return sizes
 
 def winner[T](sizes: dict[T, list[int]]) -> T:
-    pass
+    for player in sizes:
+        sizes[player].sort(reverse=True)
+    return max(sizes.items(), key=lambda pair: pair[1])[0]
 
 def demo(size: int) -> None:
     board = sample_state(size)

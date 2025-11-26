@@ -4,7 +4,7 @@ import importlib.util
 import json
 import os
 import random
-from typing import Any, TypeVar
+from typing import Any, Optional, TypeVar
 from urllib.parse import parse_qs
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -17,6 +17,7 @@ HEADER = """
     <head>
         <meta charset="utf-8">
         <title>TITLE</title>
+        <link rel="stylesheet" href="/style.css">
         <link rel="stylesheet" href="/bo.css">
     </head>
     <body>
@@ -33,11 +34,13 @@ def init_game(size: int) -> dict[str, Any]:
         "both": False,
         "board": game.checker(size),
         "history": [],
+        "move": {},
     }
 
 def load_game(identifier: int) -> dict[str, Any]:
     state = json.load(open(f"games/{identifier}", "r"))
     state["board"] = Grid(state["board"])
+    state["move"] = {int(player): pos for player, pos in state["move"].items()}
     return state
 
 def save_game(state: dict[str, Any]) -> None:
@@ -61,9 +64,11 @@ def lobby_page(state: dict[str, Any]) -> str:
         </form>
     """
 
-def cell_td(board: "Grid[T]", player: T, pos: Pos) -> str:
-    radio = ("" if board[pos] == player else
-        f"<input type=\"radio\" name=\"move\" value=\"{pos[0]},{pos[1]}\">")
+def cell_td(board: "Grid[T]", player: T, pos: Pos, move: Optional[Pos]) -> str:
+    active = (" checked" if (move is not None and move == pos) else "")
+    radio = ("" if player is None or board[pos] == player else
+        "<input type=\"radio\" name=\"move\"" +
+        f"value=\"{pos[0]},{pos[1]}\"{active}>")
     return f"<td class=\"cell-{board[pos]}\">{radio}</td>"
 
 def play_page(state: dict[str, Any], player: T) -> str:
@@ -73,13 +78,38 @@ def play_page(state: dict[str, Any], player: T) -> str:
         <form action="server.py" method="post">
             <input type="hidden" name="id" value="{state["id"]}">
             <input type="hidden" name="player" value="{player}">
+            <input type="hidden" name="turn" value="{len(state["history"])}">
+            {"<p>Waiting for opponent; resubmit to check.</p>"
+                if len(state["move"]) == 1 else ""}
             <table>
             {nl.join("<tr>" + "".join(cell_td(
-                state["board"], player, (row, col)
+                state["board"], player, (row, col), state["move"].get(player)
             ) for col in range(dims[1])) + "</tr>" for row in range(dims[0]))}
             </table>
             <input type="submit">
         </form>
+    """
+
+def parse_move(pair: str) -> Pos:
+    parts = pair.split(",")
+    assert len(parts) == 2
+    return (int(parts[0]), int(parts[1]))
+
+def end_page(state: dict[str, Any]) -> str:
+    dims = state["board"].dims()
+    nl = "\n"
+    state["board"] = state["board"].values
+    state_json = json.dumps(state)
+    state["board"] = Grid(state["board"])
+    return f"""
+        <p>Game over. {"White" if state["winner"] else "Black"} wins.</p>
+        <table>
+        {nl.join("<tr>" + "".join(cell_td(
+            state["board"], None, (row, col), None
+        ) for col in range(dims[1])) + "</tr>" for row in range(dims[0]))}
+        </table>
+        <p>Full game state (save for later analysis):
+        <code>{state_json}</code></p>
     """
 
 if __name__ == "__main__":
@@ -94,7 +124,17 @@ if __name__ == "__main__":
             if "width" in form_data:
                 state["board"] = game.checker(int(form_data["width"][0]))
             elif "move" in form_data:
-                raise NotImplementedError
+                turn = int(form_data.get("turn", [0])[0])
+                if turn == len(state["history"]):
+                    state["move"][player] = parse_move(form_data["move"][0])
+                    if 0 in state["move"] and 1 in state["move"]:
+                        outcome = game.play(state["board"], state["move"])
+                        if isinstance(outcome, Grid):
+                            state["history"].append(state["board"].values)
+                            state["board"] = outcome
+                        elif isinstance(outcome, int):
+                            state["winner"] = outcome
+                        state["move"] = {}
         else:
             for i in os.listdir("games"):
                 state = load_game(int(i))
@@ -106,7 +146,9 @@ if __name__ == "__main__":
         save_game(state)
         print("Content-Type: text/html\n")
         print(HEADER.replace("TITLE", gen_title(state)))
-        if state["both"]:
+        if "winner" in state:
+            print(end_page(state))
+        elif state["both"]:
             print(play_page(state, player))
         else:
             print(lobby_page(state))

@@ -6,6 +6,7 @@ T = TypeVar("T")
 
 class Grid:
     def __init__(self, values: list[list[T]]):
+        assert isinstance(values, list) and isinstance(values[0], list)
         self.values = values
 
     def __getitem__(self, index: Pos) -> T:

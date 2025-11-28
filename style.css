@@ -1,4 +1,4 @@
-.cell-0 { background-color: black; }
-.cell-1 { background-color: white; }
+.cell-0 { background-color: black; color: black; }
+.cell-1 { background-color: white; color: white; }
 td { border: 1em solid grey; min-width: 3em; height: 3em; }
 table { border-collapse: collapse; }

@@ -67,17 +67,23 @@ def lobby_page() -> str:
         <input type="submit">
     """)
 
+def join_link(game_id: int) -> str:
+    hostname = os.environ["HTTP_HOST"]
+    return f"https://{hostname}{os.environ['SCRIPT_NAME']}?id={game_id}"
+
 def wait_page(state: dict[str, Any]) -> str:
+    game_id = state["id"]
     return form_wrap(f"""
-        <input type="hidden" name="id" value="{state["id"]}">
+        <input type="hidden" name="id" value="{game_id}">
         <input type="hidden" name="player" value="0">
-        <p>Game #{state["id"]}: waiting for opponent; submit to update.</p>
+        <p>Send your opponent the link: <code>{join_link(game_id)}</code>
+        Waiting for opponent; submit to update.</p>
         <input type="submit">
     """)
 
 def cell_td(board: "Grid[T]", player: T, pos: Pos, move: Optional[Pos]) -> str:
     active = (" checked" if (move is not None and move == pos) else "")
-    radio = ("" if player is None or board[pos] == player else
+    radio = ("_" if player is None or board[pos] == player else
         "<input type=\"radio\" name=\"move\"" +
         f"value=\"{pos[0]},{pos[1]}\"{active}>")
     return f"<td class=\"cell-{board[pos]}\">{radio}</td>"
@@ -123,7 +129,7 @@ def end_page(state: dict[str, Any]) -> str:
 
 if __name__ == "__main__":
     try:
-        form_data = parse_qs(sys.stdin.read())
+        form_data = parse_qs(sys.stdin.read() or os.environ.get("QUERY_STRING"))
         if form_data:
             if "id" in form_data:
                 state = load_game(int(form_data["id"][0]))
@@ -132,9 +138,7 @@ if __name__ == "__main__":
                 else:
                     state["both"] = True
                     player = 1
-                if "width" in form_data:
-                    state["board"] = game.checker(int(form_data["width"][0]))
-                elif "move" in form_data:
+                if "move" in form_data:
                     turn = int(form_data.get("turn", [0])[0])
                     if turn == len(state["history"]):
                         state["move"][player] = parse_move(

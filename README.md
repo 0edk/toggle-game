@@ -1,0 +1,37 @@
+# Bo
+"Bo" comes from "binary" and "go", and is the name for a board game based around a grid of cells, each in one of two states.
+[Go already has simple rules]( https://en.wikipedia.org/wiki/Go_%28game%29 ), but it uses three states (empty, black, white) per cell of the board.
+Could we use just two states, to simplify below go?
+
+Bo feels similar to noughts and crosses, and might turn out similarly straightforward to solve.
+Currently, no solutions are known.
+
+0edk and S.A.H. developed the game concept.
+0edk implemented it as a browser game; S.A.H. picked the name.
+
+## Rules
+1. Each game has two **players**, **0** and **1**.
+    They may take alternate labels, such as black and white.
+2. The **board** is a rectangular grid of **cells**, 0s and 1s, starting in a checker pattern.
+    That is, the cell at $(x, y)$ starts with the value $x + y \mod 2$.
+    We recommend square boards $2^n$ cells wide, for $n \ge 2$.
+3. During each **turn**, each player secretly picks a cell that matches the opponent.
+    That is, 0 picks a cell with value, and 1 picks a cell with value 0.
+4. When (and only when) both players have picked, their choices are simultaneously revealed and acted upon.
+5. The two selected cells are each negated: the 0 turns to 1, and the 1 turns to 0.
+6. A **friend** of a cell is a different cell that has the same value.
+7. The **group** of a cell is the union of the set holding that cell and the groups of each edge-adjacent (up to four) friend.
+    Intuitively, this is the same as the grouping rule in go.
+8. A group is **alive** iff at least one cell $C$ in the group has a diagonally-adjacent friend $D$, where the two edge-adjacent neighours shared between $C$ and $D$ are both non-friends of $C$.
+    This differs from go's capture rule.
+    Go's capture rule cannot apply here.
+9. If, after a turn, all groups in the board are non-alive, the game ends.
+    The winner is the player matching the value in cells of the group with greatest cardinality for which the board has exactly one value in groups of that cardinality.
+10. If the game continues after a turn, non-alive groups are replaced before the next turn.
+    Each cell in any non-alive group has its value set to that of cells in the nearest alive group.
+
+## Example
+TODO
+
+## Usage
+TODO

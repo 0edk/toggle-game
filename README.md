@@ -13,7 +13,7 @@ Currently, no solutions are known, nor good strategies (let's go gambling!).
 1. Each game has two **players**, **0** and **1**.
     They may take alternate labels, such as black and white.
 2. The **board** is a rectangular grid of **cells**, starting in some arrangement of 0s and 1s.
-    We recommend square boards $2^n$ cells wide, for $n \ge 2$, and starting with a checker pattern, such that the cell at $(x, y)$ holds the value $x + y \mod 2$.
+    We recommend square boards 4, 8, 16, etc cells wide ($2^n$ for $n \ge 2$), and starting with a checker pattern (the cell at $(x, y)$ holds the value $x + y \mod 2$).
 3. During each **turn**, each player secretly picks a cell that matches the opponent's value.
     That is, 0 picks a cell with value 1, and 1 picks a cell with value 0.
 4. When (and only when) both players have picked, their choices are simultaneously revealed and acted upon.
@@ -95,4 +95,12 @@ There's a one-cell group of 1, an eight-cell group of 0, and a seven-cell group 
 8 is the largest cardinality, and only 0 has such a group, so 0 wins.
 
 ## Usage
-TODO
+1. Find a web-server that can run Python CGI scripts
+2. Copy `server.py`, `game.py`, `grid.py`, and `score.py` to the directory for CGI scripts
+3. Ensure those files have execute permission set
+4. Copy `style.css` to `bo.css` in the website root
+5. Access `server.py`, at a URL that'll resemble `https://example.org/cgi-bin/server.py`
+6. Follow instructions to set up the game
+7. Pick a radio-button for a cell to indicate your move
+8. Click Submit as instructed
+9. Return to 7 until the game ends

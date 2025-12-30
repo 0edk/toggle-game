@@ -27,16 +27,17 @@ Currently, no solutions are known, nor good strategies (let's go gambling!).
     |-|-|
     |1|0|
     |0|1|
+    
     This differs from go's capture rule.
     Go's capture rule cannot apply here.
-9. If, after a turn, all groups in the board are non-alive, the game may end.
+10. If, after a turn, all groups in the board are non-alive, the game may end.
     Find the greatest group cardinality that exists on the board in exactly one value.
     The value of such a group is the **winner**.
     If no such cardinality exists, the game continues.
-10. If the game continues after a turn, non-alive groups are replaced before the next turn.
+11. If the game continues after a turn, non-alive groups are replaced before the next turn.
     Each cell in any non-alive group has its value set to that of cells in the first alive group reached by a taxicab walk away from that cell.
     There shouldn't be any ties in that.
-11. If applying rules after a turn exactly repeats a preceding board state, the game may end as a **tie**, per whim of the players.
+12. If applying rules after a turn exactly repeats a preceding board state, the game may end as a **tie**, per whim of the players.
 
 ## Example
 Assume a 4x4 board.
